@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-HK"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>聖誕輪盤抽獎</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at top,#1b5e20,#0b2a12);font-family:"Microsoft JhengHei",sans-serif;color:#fff;overflow-x:hidden;padding:10px 0}
+h1{color:#ffeb3b;text-shadow:0 2px 6px #000;margin:10px}
+.wrap{position:relative;width:min(88vw,460px);aspect-ratio:1;margin-top:14px}
+canvas{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 10px #c62828,0 0 0 16px #ffd54f,0 0 30px #000}
+.ptr{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:40px;color:#ffd54f;z-index:3;text-shadow:0 2px 4px #000}
+#spin{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:92px;height:92px;border-radius:50%;border:4px solid #ffd54f;background:#c62828;color:#fff;font-size:22px;font-weight:bold;cursor:pointer;z-index:4}
+#spin:disabled{filter:grayscale(.6);cursor:not-allowed}
+#res{margin-top:22px;font-size:28px;min-height:44px;color:#fff59d;text-shadow:0 2px 4px #000;text-align:center}
+#panel{display:none;background:#0008;border:2px solid #ffd54f;border-radius:12px;padding:10px 14px;width:min(88vw,460px);box-sizing:border-box}
+textarea{width:100%;height:90px;border-radius:8px;border:none;padding:8px;font-size:16px;box-sizing:border-box;font-family:inherit}
+#lang{position:fixed;top:10px;left:10px;z-index:10;background:#c62828;border:2px solid #ffd54f;color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:15px;font-weight:bold}
+button.r{margin-top:6px;background:#c62828;border:1px solid #ffd54f;color:#fff;border-radius:8px;padding:6px 14px;cursor:pointer;font-size:15px}
+label{font-size:14px}
+.snow{position:fixed;top:-20px;color:#fff;pointer-events:none;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh)}}
+</style></head><body>
+<button id="lang" onclick="toggleLang()">EN</button>
+<div id="panel"><label id="lbl"></label>
+<textarea id="names"></textarea>
+<button class="r" id="upd" onclick="applyNames()"></button></div>
+<h1 id="ttl"></h1>
+<div class="wrap"><div class="ptr">▼</div><canvas id="c" width="800" height="800"></canvas><button id="spin">SPIN</button></div>
+<div id="res"></div>
+<script>
+for(let i=0;i<40;i++){const s=document.createElement('div');s.className='snow';s.textContent='❄';s.style.left=Math.random()*100+'vw';s.style.fontSize=(10+Math.random()*18)+'px';s.style.animationDuration=(5+Math.random()*8)+'s';s.style.animationDelay=(-Math.random()*10)+'s';document.body.appendChild(s)}
+const palette=["#c62828","#2e7d32","#ad1457","#1b5e20","#e65100","#00695c"];
+let names=["陳嘉敏","郭影彤","郭惠芳","歐陽慧樺"];
+let order=["歐陽慧樺","郭惠芳","郭影彤","陳嘉敏"];
+let preset=true,drawn=[],rot=0,busy=false;
+const c=document.getElementById('c'),x=c.getContext('2d'),panel=document.getElementById('panel'),b=document.getElementById('spin'),res=document.getElementById('res');
+const T={zh:{ttl:"🎄 聖誕輪盤抽獎 🎅",lbl:"更改名字（每行一個，最少 2 個）",upd:"更新輪盤",start:"按 SPIN 開始抽獎 🎁",spin:"🎶 轉動中… 🎶",win:n=>"🎉 恭喜抽到 "+n+" 🎁 👏🏻👏🏻",alert:"請輸入最少 2 個名字",btn:"EN",t:"聖誕輪盤抽獎"},
+en:{ttl:"🎄 Christmas Lucky Wheel 🎅",lbl:"Edit names (one per line, at least 2)",upd:"Update Wheel",start:"Press SPIN to start 🎁",spin:"🎶 Spinning… 🎶",win:n=>"🎉 Congratulations! "+n+" 🎁 👏🏻👏🏻",alert:"Please enter at least 2 names",btn:"繁",t:"Christmas Lucky Wheel"}};
+let lang="zh",state="start",winner="";
+function setRes(){res.textContent=state==="start"?T[lang].start:state==="spin"?T[lang].spin:T[lang].win(winner)}
+function applyLang(){const L=T[lang];document.getElementById('ttl').textContent=L.ttl;document.getElementById('lbl').textContent=L.lbl;document.getElementById('upd').textContent=L.upd;document.getElementById('lang').textContent=L.btn;document.title=L.t;document.documentElement.lang=lang==="zh"?"zh-HK":"en";setRes()}
+function toggleLang(){lang=lang==="zh"?"en":"zh";applyLang()}
+document.getElementById('names').value=names.join('\n');
+function draw(){const n=names.length,arc=2*Math.PI/n;x.clearRect(0,0,800,800);x.save();x.translate(400,400);x.rotate(rot);
+for(let i=0;i<n;i++){x.beginPath();x.moveTo(0,0);x.arc(0,0,396,i*arc,(i+1)*arc);x.fillStyle=(n%palette.length===1&&i===n-1)?"#6a1b9a":palette[i%palette.length];x.fill();x.strokeStyle="#ffd54f";x.lineWidth=5;x.stroke();
+x.save();x.rotate(i*arc+arc/2);x.fillStyle="#fff";x.font="bold "+(n>8?30:44)+"px Microsoft JhengHei,sans-serif";x.textAlign="right";x.fillText(names[i]+" 🎁",350,12);x.restore()}
+x.restore()}
+function applyNames(){if(busy)return;const l=document.getElementById('names').value.split('\n').map(s=>s.trim()).filter(Boolean);
+if(l.length<2){alert(T[lang].alert);return}
+names=l;preset=false;drawn=[];rot=0;draw();panel.style.display='none';b.disabled=false;state="start";setRes()}
+function spin(){if(busy||drawn.length>=names.length)return;
+busy=true;b.disabled=true;const n=names.length,arc=2*Math.PI/n;let i;
+if(preset){i=names.indexOf(order[drawn.length])}else{const pool=names.map((_,k)=>k).filter(k=>!drawn.includes(k));i=pool[Math.floor(Math.random()*pool.length)]}
+const t=names[i];
+let target=-Math.PI/2-(i*arc+arc/2);if(!preset)target+=(Math.random()-.5)*arc*.7;target=((target%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+const cur=((rot%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+const start=rot,delta=(target-cur+2*Math.PI)%(2*Math.PI)+2*Math.PI*6,dur=5000,t0=performance.now();
+state="spin";setRes();
+(function f(now){const p=Math.min((now-t0)/dur,1),e=1-Math.pow(1-p,4);rot=start+delta*e;draw();
+if(p<1)requestAnimationFrame(f);else{drawn.push(i);busy=false;state="win";winner=t;setRes();
+if(drawn.length>=names.length){panel.style.display='block'}else{b.disabled=false}}})(t0)}
+b.onclick=spin;draw();applyLang();
+</script></body></html>
